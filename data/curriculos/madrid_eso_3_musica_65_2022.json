@@ -1,0 +1,76 @@
+{
+  "meta": {
+    "comunidad_autonoma": "Comunidad de Madrid",
+    "etapa": "ESO",
+    "curso": "3º ESO",
+    "materia": "Música",
+    "normativa_curricular": "Decreto 65/2022, de 20 de julio (mod. Decreto 59/2024)",
+    "normativa_evaluacion": "Orden 1712/2023, de 19 de mayo",
+    "normativa_inclusion": "Decreto 23/2023, de 22 de marzo (Plan IncluYO)",
+    "normativa_digital": "Decreto 64/2025 y Decreto 32/2019",
+    "normativa_privacidad": "RGPD, LOPDGDD y Guía AEPD noviembre 2026",
+    "etiqueta_saberes": "Contenidos",
+    "horas_semanales": 2
+  },
+  "objetivos_etapa_obligatorios": ["l"],
+  "descriptores_operativos_validos": [
+    "CCL1", "CCL2", "CCL3", "CCL5",
+    "CP1", "CP2", "CP3",
+    "STEM1", "STEM2", "STEM3", "STEM4", "STEM5",
+    "CD1", "CD2", "CD3", "CD4", "CD5",
+    "CPSAA1", "CPSAA2", "CPSAA3", "CPSAA4", "CPSAA5",
+    "CC1", "CC2", "CC3", "CC4",
+    "CE1", "CE2", "CE3",
+    "CCEC1", "CCEC2", "CCEC3", "CCEC4"
+  ],
+  "competencias_especificas": {
+    "CE.1": {
+      "descripcion": "Analizar obras de diferentes épocas y culturas, identificando sus principales rasgos estilísticos y estableciendo relaciones con su contexto, para valorar el patrimonio musical y dancístico como fuente de disfrute y enriquecimiento personal.",
+      "descriptores": ["CCL2", "CCL3", "CP3", "CD1", "CD2", "CPSAA3", "CC1", "CCEC1", "CCEC2"],
+      "criterios": {
+        "CE.1.1": "Identificar los principales rasgos estilísticos de obras musicales y dancísticas de culturas desde el Medievo hasta la Edad Contemporánea, evidenciando una actitud de apertura, interés y respeto en la escucha o el visionado de las mismas.",
+        "CE.1.2": "Explicar, con actitud abierta y respetuosa, las funciones desempeñadas por determinadas producciones musicales y dancísticas, relacionándolas con las principales características de su situación histórica, social y cultural.",
+        "CE.1.3": "Establecer conexiones entre manifestaciones musicales y dancísticas de diferentes culturas a lo largo de la Edad Media y Moderna, valorando su influencia sobre la música y la danza de la Edad Contemporánea y de la actualidad."
+      }
+    },
+    "CE.2": {
+      "descripcion": "Explorar las posibilidades expresivas de diferentes técnicas musicales y dancísticas, a través de actividades de improvisación, para incorporarlas al repertorio personal de recursos y desarrollar el criterio de selección de las técnicas más adecuadas a la intención expresiva.",
+      "descriptores": ["CCL1", "CD2", "CPSAA1", "CPSAA3", "CC1", "CE3", "CCEC3"],
+      "criterios": {
+        "CE.2.1": "Expresar ideas, sentimientos y emociones en actividades pautadas de improvisación, seleccionando las técnicas más adecuadas de entre las que conforman el repertorio personal de recursos."
+      }
+    },
+    "CE.3": {
+      "descripcion": "Interpretar piezas musicales y dancísticas, gestionando adecuadamente las emociones y empleando diversos métodos y técnicas vocales, corporales o instrumentales, para ampliar las posibilidades de expresión personal.",
+      "descriptores": ["CCL1", "CD2", "CPSAA1", "CPSAA3", "CC1", "CE1", "CCEC3"],
+      "criterios": {
+        "CE.3.1": "Leer partituras, identificando los elementos básicos del lenguaje musical, con o sin apoyo de la audición.",
+        "CE.3.2": "Emplear técnicas básicas de interpretación vocal, corporal o instrumental, aplicando estrategias de memorización y valorando los ensayos como espacios de escucha y aprendizaje.",
+        "CE.3.3": "Interpretar con corrección y expresividad piezas musicales y dancísticas, individuales y grupales, dentro y fuera del aula, gestionando la ansiedad y el miedo escénico, y manteniendo la concentración."
+      }
+    },
+    "CE.4": {
+      "descripcion": "Elaborar obras artístico-musicales, empleando la voz, el cuerpo, instrumentos musicales y herramientas tecnológicas, para potenciar la creatividad e identificar oportunidades de desarrollo personal, social, académico y profesional.",
+      "descriptores": ["CCL1", "STEM3", "CD2", "CPSAA3", "CC1", "CE1", "CE3", "CCEC3", "CCEC4"],
+      "criterios": {
+        "CE.4.1": "Planificar y desarrollar, con creatividad, propuestas artístico-musicales, tanto individuales como colaborativas, empleando medios musicales y dancísticos, así como herramientas analógicas y digitales.",
+        "CE.4.2": "Participar activamente en la planificación y en la ejecución de propuestas artístico-musicales colaborativas, asumiendo diferentes funciones, valorando las aportaciones del resto de integrantes del grupo e identificando diversas oportunidades de desarrollo personal, social, académico y profesional."
+      }
+    }
+  },
+  "contenidos": {
+    "MUS.3.A.1": "Bloque A (Escucha y percepción): Normas de comportamiento básicas en la recepción musical promoviendo el respeto, mediante vocabulario adecuado (estilo, ritmo, compás, tímbrica, formas, dinámicas, texturas y cualidades expresivas).",
+    "MUS.3.A.2": "Bloque A (Escucha y percepción): Obras musicales y dancísticas desde el Medievo hasta la Edad Moderna: análisis, descripción y valoración de sus características básicas y su influencia en la Edad Contemporánea.",
+    "MUS.3.A.3": "Bloque A (Escucha y percepción): Géneros de la música y la danza desde el Medievo hasta la actualidad.",
+    "MUS.3.A.4": "Bloque A (Escucha y percepción): Recursos para la comprensión de la música escuchada (medios audiovisuales, ostinatos y ritmos con percusión corporal/instrumental, voz, musicogramas y partituras sencillas).",
+    "MUS.3.A.5": "Bloque A (Escucha y percepción): Mitos, estereotipos y roles de género transmitidos a través de la música y la danza desde la Edad Media hasta la Edad Contemporánea.",
+    "MUS.3.A.6": "Bloque A (Escucha y percepción): Herramientas digitales para la recepción musical; conciertos y manifestaciones en vivo y registradas; compositores y compositoras internacionales, nacionales, regionales y locales.",
+    "MUS.3.B.1": "Bloque B (Interpretación, improvisación y creación escénica): La partitura: lectura y escritura musical y elementos básicos del lenguaje musical.",
+    "MUS.3.B.2": "Bloque B (Interpretación, improvisación y creación escénica): Técnicas básicas de interpretación vocal, corporal e instrumental, memorización y control del miedo escénico.",
+    "MUS.3.B.3": "Bloque B (Interpretación, improvisación y creación escénica): Proyectos musicales y audiovisuales: empleo de la voz, el cuerpo, los instrumentos musicales, los medios y las aplicaciones tecnológicas.",
+    "MUS.3.B.4": "Bloque B (Interpretación, improvisación y creación escénica): Normas de comportamiento y participación cooperativa y respetuosa en la creación musical conjunta.",
+    "MUS.3.B.5": "Bloque B (Interpretación, improvisación y creación escénica): La propiedad intelectual y cultural: planteamientos éticos y responsables del uso de la música y hábitos de consumo musical responsable.",
+    "MUS.3.C.1": "Bloque C (Contextos y culturas): La música y la danza occidental en la Edad Media (religiosa y profana), Renacimiento, Barroco, Clasicismo, Romanticismo y siglo XX.",
+    "MUS.3.C.2": "Bloque C (Contextos y culturas): El sonido y la música en los medios audiovisuales y las tecnologías digitales."
+  }
+}

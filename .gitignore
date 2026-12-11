@@ -1,0 +1,23 @@
+# Entornos virtuales y caché de Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secretos y variables de entorno (NUNCA subir a Git)
+.env
+.env.*
+
+# Archivos generados por el programa (outputs y bases vectoriales locales)
+output/
+*.zip
+chroma_db/
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+.vscode/

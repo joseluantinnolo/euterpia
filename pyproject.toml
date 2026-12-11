@@ -21,3 +21,8 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+
+dependencies = [
+    "pydantic>=2.7.0",
+    "pypdf>=4.2.0",
+]

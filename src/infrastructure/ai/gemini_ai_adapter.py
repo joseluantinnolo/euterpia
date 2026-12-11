@@ -42,7 +42,7 @@ class GeminiAIAdapter:
                 config=types.GenerateContentConfig(
                     system_instruction=prompt_sistema,
                     response_mime_type="application/json",
-                    response_schema=esquema,
+                    response_json_schema=esquema.model_json_schema(),
                     temperature=0.4,
                 ),
             )

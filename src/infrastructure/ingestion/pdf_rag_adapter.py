@@ -2,13 +2,12 @@ import math
 import re
 from collections import Counter
 from pathlib import Path
-from typing import Dict, List, Set
 
 from pypdf import PdfReader
 
 from application.ports.knowledge_port import FragmentoTemario
 
-STOPWORDS_ES: Set[str] = {
+STOPWORDS_ES: set[str] = {
     "de", "la", "que", "el", "en", "y", "a", "los", "del", "se", "las", "por",
     "un", "para", "con", "no", "una", "su", "al", "lo", "como", "mas", "pero",
     "sus", "le", "ya", "o", "este", "si", "porque", "esta", "entre", "cuando",
@@ -18,7 +17,7 @@ STOPWORDS_ES: Set[str] = {
 }
 
 
-def _tokenizar(texto: str) -> List[str]:
+def _tokenizar(texto: str) -> list[str]:
     palabras = re.findall(r"[a-záéíóúüñ0-9]+", texto.lower())
     return [p for p in palabras if len(p) > 2 and p not in STOPWORDS_ES]
 
@@ -31,14 +30,14 @@ class LocalPdfRagAdapter:
             raise ValueError("El solapamiento debe ser menor que el tamaño del chunk.")
         self.tamano_chunk = tamano_chunk
         self.solapamiento = solapamiento
-        self._fragmentos: List[FragmentoTemario] = []
-        self._tokens_por_fragmento: List[Counter[str]] = []
+        self._fragmentos: list[FragmentoTemario] = []
+        self._tokens_por_fragmento: list[Counter[str]] = []
 
-    def _trocear(self, texto: str) -> List[str]:
+    def _trocear(self, texto: str) -> list[str]:
         limpio = re.sub(r"\s+", " ", texto).strip()
         if not limpio:
             return []
-        chunks: List[str] = []
+        chunks: list[str] = []
         inicio = 0
         while inicio < len(limpio):
             fin = inicio + self.tamano_chunk
@@ -66,7 +65,7 @@ class LocalPdfRagAdapter:
             total += self.indexar_texto(texto_pagina, fuente=ruta_pdf.name, pagina=indice)
         return total
 
-    def buscar(self, consulta: str, top_k: int = 5) -> List[FragmentoTemario]:
+    def buscar(self, consulta: str, top_k: int = 5) -> list[FragmentoTemario]:
         if not self._fragmentos:
             return []
 
@@ -75,12 +74,12 @@ class LocalPdfRagAdapter:
             return []
 
         n_docs = len(self._fragmentos)
-        frecuencia_doc: Dict[str, int] = {
+        frecuencia_doc: dict[str, int] = {
             token: sum(1 for c in self._tokens_por_fragmento if token in c)
             for token in set(tokens_consulta)
         }
 
-        resultados: List[FragmentoTemario] = []
+        resultados: list[FragmentoTemario] = []
         for frag, conteo in zip(self._fragmentos, self._tokens_por_fragmento):
             score = 0.0
             for token in tokens_consulta:

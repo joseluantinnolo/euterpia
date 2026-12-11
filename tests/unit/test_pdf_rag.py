@@ -1,4 +1,5 @@
 from pathlib import Path
+
 import pytest
 
 from infrastructure.ingestion.pdf_rag_adapter import LocalPdfRagAdapter

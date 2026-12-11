@@ -1,6 +1,5 @@
 import json
 from pathlib import Path
-from typing import Dict, List, Set
 
 from domain.models.sda import SituacionAprendizaje
 
@@ -8,11 +7,11 @@ from domain.models.sda import SituacionAprendizaje
 class NormativaValidator:
     def __init__(
         self,
-        codigos_descriptores_validos: Set[str],
-        codigos_ce_validos: Set[str],
-        codigos_criterios_validos: Set[str],
-        codigos_contenidos_validos: Set[str],
-        mapa_ce_a_criterios: Dict[str, Set[str]],
+        codigos_descriptores_validos: set[str],
+        codigos_ce_validos: set[str],
+        codigos_criterios_validos: set[str],
+        codigos_contenidos_validos: set[str],
+        mapa_ce_a_criterios: dict[str, set[str]],
     ) -> None:
         self.codigos_descriptores_validos = codigos_descriptores_validos
         self.codigos_ce_validos = codigos_ce_validos
@@ -35,9 +34,9 @@ class NormativaValidator:
             mapa_ce_a_criterios=mapa_ce_criterios,
         )
 
-    def auditar(self, sda: SituacionAprendizaje) -> List[str]:
+    def auditar(self, sda: SituacionAprendizaje) -> list[str]:
         """Auditoría determinista de legalidad curricular y viabilidad de aula."""
-        errores: List[str] = []
+        errores: list[str] = []
 
         for desc in sda.descriptores_operativos:
             if desc not in self.codigos_descriptores_validos:

@@ -1,5 +1,6 @@
 from pathlib import Path
-from typing import List, Protocol
+from typing import Protocol
+
 from pydantic import BaseModel, Field
 
 
@@ -23,6 +24,6 @@ class KnowledgeBasePort(Protocol):
         """Extrae texto de un PDF, lo trocea y lo indexa. Devuelve total de fragmentos."""
         ...
 
-    def buscar(self, consulta: str, top_k: int = 5) -> List[FragmentoTemario]:
+    def buscar(self, consulta: str, top_k: int = 5) -> list[FragmentoTemario]:
         """Recupera los fragmentos más relevantes para una consulta."""
         ...

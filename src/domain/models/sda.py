@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import List, Optional
+
 from pydantic import BaseModel, Field, model_validator
 
 
@@ -108,7 +108,7 @@ class SalvaguardaDigitalYPrivacidad(BaseModel):
 
 
 class EvaluacionPracticaDocente(BaseModel):
-    indicadores_logro: List[str] = Field(..., min_length=3)
+    indicadores_logro: list[str] = Field(..., min_length=3)
     instrumento_docente: str = Field(default="Cuestionario de autoevaluación docente y diario de aula")
     referencia_mrcdd: str = Field(
         default="Área 3 (Enseñanza y aprendizaje) y Área 6 (Desarrollo CD alumnado) - BOE 16/05/2022"
@@ -120,10 +120,10 @@ class Sesion(BaseModel):
     titulo: str = Field(..., min_length=5)
     duracion_minutos: int = Field(default=50, ge=45, le=60)
     fase: FasePedagogica
-    agrupamientos: List[TipoAgrupamiento] = Field(..., min_length=1)
-    actividades: List[str] = Field(..., min_length=1)
+    agrupamientos: list[TipoAgrupamiento] = Field(..., min_length=1)
+    actividades: list[str] = Field(..., min_length=1)
     tiempo_montaje_recogida_min: int = Field(default=5, ge=0, le=15)
-    recursos_necesarios: List[str] = Field(default_factory=list)
+    recursos_necesarios: list[str] = Field(default_factory=list)
 
 
 class ContextoCentro(BaseModel):
@@ -131,7 +131,7 @@ class ContextoCentro(BaseModel):
     curso: str = Field(default="3º ESO")
     comunidad_autonoma: str = Field(default="Comunidad de Madrid")
     sesiones_disponibles: int = Field(..., ge=4, le=15)
-    instrumental_disponible: List[str] = Field(default_factory=list)
+    instrumental_disponible: list[str] = Field(default_factory=list)
     perfil_alumnado_anonimizado: str = Field(
         ..., description="Descripción agregada sin datos personales reales (privacidad desde el diseño RGPD/RIA)"
     )
@@ -158,26 +158,26 @@ class SituacionAprendizaje(BaseModel):
     licencias_y_propiedad_intelectual: str = Field(
         ..., min_length=15, description="Uso de dominio público / Creative Commons y art. 32.3 RDL 1/1996"
     )
-    elementos_transversales: List[str] = Field(..., min_length=1)
-    conexion_interdisciplinar: Optional[str] = Field(default=None)
+    elementos_transversales: list[str] = Field(..., min_length=1)
+    conexion_interdisciplinar: str | None = Field(default=None)
 
     # Alineación Curricular LOMLOE / Decreto 65/2022 (Madrid usa 'Contenidos')
-    objetivos_etapa: List[str] = Field(..., min_length=1, examples=[["l", "b", "e"]])
-    descriptores_operativos: List[str] = Field(..., min_length=2)
-    competencias_especificas: List[str] = Field(..., min_length=1)
-    contenidos: List[str] = Field(..., min_length=1, description="Códigos oficiales de Contenidos (Decreto 65/2022)")
-    criterios_evaluacion: List[CriterioEvaluacionSdA] = Field(..., min_length=1)
+    objetivos_etapa: list[str] = Field(..., min_length=1, examples=[["l", "b", "e"]])
+    descriptores_operativos: list[str] = Field(..., min_length=2)
+    competencias_especificas: list[str] = Field(..., min_length=1)
+    contenidos: list[str] = Field(..., min_length=1, description="Códigos oficiales de Contenidos (Decreto 65/2022)")
+    criterios_evaluacion: list[CriterioEvaluacionSdA] = Field(..., min_length=1)
 
     # Inclusión (Decreto 23/2023 - Plan IncluYO), Salvaguarda Digital y Evaluación
-    medidas_dua: List[MedidaDUA] = Field(..., min_length=3)
+    medidas_dua: list[MedidaDUA] = Field(..., min_length=3)
     enriquecimiento_aacc_conservatorio: str = Field(
         ..., min_length=15, description="Medida de ampliación para alumnado de conservatorio o AACC (techo bajo)"
     )
-    adaptaciones_neae: List[AdaptacionNEAE] = Field(default_factory=list)
+    adaptaciones_neae: list[AdaptacionNEAE] = Field(default_factory=list)
     salvaguarda_digital: SalvaguardaDigitalYPrivacidad
     incluye_autoevaluacion_y_coevaluacion: bool = Field(default=True)
     evaluacion_docente: EvaluacionPracticaDocente
-    sesiones: List[Sesion] = Field(..., min_length=4)
+    sesiones: list[Sesion] = Field(..., min_length=4)
 
     @model_validator(mode="after")
     def validar_reglas_invariantes_lomloe(self) -> "SituacionAprendizaje":

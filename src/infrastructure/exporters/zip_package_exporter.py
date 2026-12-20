@@ -57,7 +57,7 @@ class ZipPackageExporter:
 
             self._generar_pdf_oficial(resultado.sda, ruta_pdf)
             self._generar_excel_evaluacion(resultado.sda, ruta_xlsx)
-            self._generar_docx_alumnado(resultado.sda, ruta_docx)
+            self._generar_docx_alumnado(resultado, ruta_docx)
             self._generar_informe_inspector(resultado, ruta_md)
             ruta_json.write_text(
                 resultado.sda.model_dump_json(indent=2),
@@ -211,35 +211,71 @@ class ZipPackageExporter:
             letras = chr(65 + resto) + letras
         return letras
 
-    def _generar_docx_alumnado(self, sda: SituacionAprendizaje, ruta: Path) -> None:
+    def _generar_docx_alumnado(
+        self,
+        resultado: ResultadoGeneracionSdA,
+        ruta_salida: Path,
+    ) -> None:
         doc = Document()
-        doc.add_heading(f"Guia del Alumnado: {sda.titulo}", level=0)
-        doc.add_paragraph(
-            f"Materia: Musica ({sda.contexto.curso}) | Centro: {sda.contexto.nombre_centro}"
-        )
+        material = resultado.material_alumnado
+        sda = resultado.sda
 
+        if material is not None:
+            doc.add_heading(material.titulo_cercano, level=0)
+            doc.add_paragraph(f"Materia: Música ({sda.contexto.curso}) | {sda.contexto.nombre_centro}")
+
+            doc.add_heading("Vuestra Misión", level=1)
+            doc.add_paragraph(material.mision_equipo)
+            doc.add_paragraph(f"Producto final: {material.producto_a_entregar}")
+
+            doc.add_heading("Lectura y Vocabulario Musical", level=1)
+            doc.add_paragraph(material.actividad_lectura_cercana)
+
+            doc.add_heading("Roles del Equipo", level=1)
+            tabla_roles = doc.add_table(rows=1, cols=2)
+            tabla_roles.rows[0].cells[0].text = "Rol"
+            tabla_roles.rows[0].cells[1].text = "Responsabilidades"
+            for rol in material.tabla_roles:
+                fila = tabla_roles.add_row().cells
+                fila[0].text = rol.nombre_rol
+                fila[1].text = rol.responsabilidades
+
+            doc.add_heading("Guion Sonoro (Cue Sheet)", level=1)
+            tabla_cue = doc.add_table(rows=1, cols=4)
+            cabeceras = ["Tiempo / Bloque", "Qué ocurre", "Música / Efecto Foley", "Responsable"]
+            for i, texto in enumerate(cabeceras):
+                tabla_cue.rows[0].cells[i].text = texto
+            for entrada in material.guion_trabajo_cue_sheet:
+                fila = tabla_cue.add_row().cells
+                fila[0].text = entrada.bloque_o_tiempo
+                fila[1].text = entrada.que_ocurre
+                fila[2].text = entrada.recurso_musical_o_efecto
+                fila[3].text = entrada.responsable_rol
+
+            doc.add_heading("Hoja de Ruta por Sesiones", level=1)
+            for sesion in material.hoja_ruta_sesiones:
+                doc.add_heading(f"Sesión {sesion.numero}: {sesion.titulo}", level=2)
+                doc.add_paragraph(f"Objetivo del día: {sesion.mision_del_dia}")
+                for paso in sesion.pasos_practicos:
+                    doc.add_paragraph(paso, style="List Bullet")
+
+            doc.add_heading("Cómo se evalúa vuestro trabajo", level=1)
+            for item in material.rubrica_alumnado:
+                doc.add_paragraph(
+                    f"{item.que_se_evalua} ({item.peso_porcentaje:.0f}%): "
+                    f"{item.nivel_excelente_en_tus_palabras}",
+                    style="List Bullet",
+                )
+            doc.save(str(ruta_salida))
+            return
+
+        # Fallback v0.1 si no hay MaterialAlumnado
+        doc.add_heading(f"Guia del Alumnado: {sda.titulo}", level=0)
+        doc.add_paragraph(f"Materia: Musica ({sda.contexto.curso}) | Centro: {sda.contexto.nombre_centro}")
         doc.add_heading("Vuestro Reto", level=1)
         doc.add_paragraph(f"Rol del equipo: {sda.rol_profesional_simulado}")
         doc.add_paragraph(sda.reto_autentico)
-        doc.add_paragraph(f"Producto final a entregar: {sda.producto_final}")
-
-        doc.add_heading("Actividad de Lectura Musical", level=1)
-        doc.add_paragraph(sda.actividad_comprension_lectora)
-
-        doc.add_heading("Hoja de Ruta (Sesiones)", level=1)
-        for ses in sda.sesiones:
-            doc.add_heading(f"Sesion {ses.numero}: {ses.titulo}", level=2)
-            for act in ses.actividades:
-                doc.add_paragraph(act, style="List Bullet")
-
-        doc.add_heading("Como se evalua vuestro trabajo", level=1)
-        for crit in sda.criterios_evaluacion:
-            doc.add_paragraph(
-                f"{crit.codigo} ({crit.ponderacion}%): {crit.nombre_instrumento}",
-                style="List Bullet",
-            )
-
-        doc.save(str(ruta))
+        doc.save(str(ruta_salida))
 
     def _generar_informe_inspector(
         self,

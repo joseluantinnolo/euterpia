@@ -6,13 +6,14 @@ T = TypeVar("T", bound=BaseModel)
 
 
 class AIAssistantPort(Protocol):
-    """Puerto de salida para cualquier proveedor LLM con Structured Output."""
+    """Puerto de salida hexagonal para cualquier proveedor LLM (Gemini, LangChain, Mock)."""
 
     def generar_estructurado(
         self,
         prompt_sistema: str,
         prompt_usuario: str,
         esquema: type[T],
+        temperatura: float = 0.4,
     ) -> T:
-        """Invoca al modelo y devuelve una instancia validada del esquema Pydantic."""
+        """Genera una respuesta validada estrictamente contra el esquema Pydantic."""
         ...

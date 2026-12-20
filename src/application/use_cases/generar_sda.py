@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from application.ports.ai_port import AIAssistantPort
 from application.ports.knowledge_port import KnowledgeBasePort
 from domain.models.sda import ContextoCentro, SituacionAprendizaje
+from domain.models.submodelos import LluviaIdeas, MaterialAlumnado, SeleccionConcepto
 from domain.services.normativa_validator import NormativaValidator
 
 
@@ -30,11 +31,12 @@ class TrazaAgente(BaseModel):
 
 
 class ResultadoGeneracionSdA(BaseModel):
-    """Resultado completo del flujo agéntico listo para exportar a documentos."""
-
     sda: SituacionAprendizaje
     dictamen_final: DictamenInspector
     trazas: list[TrazaAgente]
+    material_alumnado: MaterialAlumnado | None = None
+    lluvia_ideas: LluviaIdeas | None = None
+    seleccion_concepto: SeleccionConcepto | None = None
 
 
 class GenerarSdAUseCase:

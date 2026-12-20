@@ -31,6 +31,7 @@ class GeminiAIAdapter:
         prompt_sistema: str,
         prompt_usuario: str,
         esquema: type[T],
+        temperatura: float = 0.4,
     ) -> T:
         contenido_actual = prompt_usuario
         ultimo_error: Exception | None = None
@@ -43,7 +44,7 @@ class GeminiAIAdapter:
                     system_instruction=prompt_sistema,
                     response_mime_type="application/json",
                     response_json_schema=esquema.model_json_schema(),
-                    temperature=0.4,
+                    temperature=temperatura,
                 ),
             )
             texto = respuesta.text

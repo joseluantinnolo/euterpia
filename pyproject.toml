@@ -12,6 +12,10 @@ dependencies = [
     "google-genai>=1.0.0",
     "python-dotenv>=1.0.1",
     "streamlit>=1.38.0",
+    "langgraph>=0.3.0",
+    "langchain-core>=0.3.0",
+    "langchain-google-genai>=2.1.0",
+    "langsmith>=0.3.0",
 ]
 
 [project.optional-dependencies]
@@ -37,5 +41,15 @@ mypy_path = "src"
 explicit_package_bases = true
 
 [[tool.mypy.overrides]]
-module = ["fpdf.*", "docx.*", "openpyxl.*", "google.*", "streamlit.*", "dotenv.*"]
+module = [
+    "pypdf.*",
+    "fpdf.*",
+    "docx.*",
+    "openpyxl.*",
+    "streamlit.*",
+    "langgraph.*",
+    "langchain_core.*",
+    "langchain_google_genai.*",
+    "langsmith.*",
+]
 ignore_missing_imports = true

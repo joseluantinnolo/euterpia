@@ -92,13 +92,14 @@ class GenerarSdAUseCase:
         )
 
         # 2. CONSEJO DE INSPECTORES: Filtro determinista + Auditoría semántica IA
-        errores_deterministas = self.validador.auditar(borrador)
+        errores_deterministas = self.validador.auditar(borrador, contexto_original=contexto)
 
         prompt_inspector = (
             "Eres el Consejo de Inspectores de Educación de la Comunidad de Madrid. "
             "Audita la SdA frente al Decreto 65/2022, Orden 1712/2023, Decreto 23/2023 "
             "(Plan IncluYO), Decreto 64/2025 (digitalización) y Guía AEPD 2026. "
             "Genera advertencias claras para revisión humana del docente."
+            "Nota normativa: el campo objetivos_etapa utiliza letras minusculas oficiales ('a' a 'n') del Decreto 65/2022; 'l' es obligatorio y valido."
         )
         input_inspector = (
             f"BORRADOR SdA:\n{borrador.model_dump_json(indent=2)}\n\n"
@@ -133,6 +134,7 @@ class GenerarSdAUseCase:
                 "Eres el Consejo Escolar (árbitro de viabilidad). "
                 "Corrige TODOS los errores críticos señalados por Inspección y ajusta "
                 "recursos, tiempos y viabilidad real sin perder calidad pedagógica."
+                "PROHIBIDO modificar el objeto 'contexto' ni añadir recursos a 'instrumental_disponible'; ajusta las sesiones al inventario real."
             )
             input_consejo = (
                 f"BORRADOR ACTUAL:\n{borrador.model_dump_json(indent=2)}\n\n"
@@ -144,7 +146,7 @@ class GenerarSdAUseCase:
                 prompt_usuario=input_consejo,
                 esquema=SituacionAprendizaje,
             )
-            errores_post = self.validador.auditar(sda_final)
+            errores_post = self.validador.auditar(sda_final, contexto_original=contexto)
             dictamen = dictamen.model_copy(
                 update={
                     "errores_criticos": errores_post,

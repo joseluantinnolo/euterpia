@@ -215,3 +215,35 @@ def test_validador_json_detecta_contenido_inexistente():
     validador = NormativaValidator.desde_json(RUTA_CURRICULO_MADRID_3ESO)
     errores = validador.auditar(sda)
     assert any("MUS.9.Z.99" in e for e in errores)
+
+def test_falla_si_hay_competencia_especifica_huerfana():
+    sda_base = _crear_sda_base()
+    datos = sda_base.model_dump()
+    ces_evaluadas = {c["competencia_especifica_padre"] for c in datos["criterios_evaluacion"]}
+    ce_huerfana = next(ce for ce in ["CE.1", "CE.2", "CE.3", "CE.4"] if ce not in ces_evaluadas)
+    datos["competencias_especificas"] = [*datos["competencias_especificas"], ce_huerfana]
+
+    with pytest.raises(ValidationError, match="sin criterio de evaluacion asociado"):
+        SituacionAprendizaje.model_validate(datos)
+
+
+def test_validador_ignora_tildes_y_mayusculas_en_inventario():
+    validador = NormativaValidator.desde_json(RUTA_CURRICULO_MADRID_3ESO)
+    sda = _crear_sda_base()
+    sda.contexto.instrumental_disponible.append("Pequena percusion")
+    sda.sesiones[0].recursos_necesarios.append("Pequeña percusión")
+
+    errores = validador.auditar(sda, contexto_original=sda.contexto)
+    assert not any("Pequeña percusión" in e for e in errores)
+
+
+def test_validador_detecta_manipulacion_del_inventario_original():
+    validador = NormativaValidator.desde_json(RUTA_CURRICULO_MADRID_3ESO)
+    sda = _crear_sda_base()
+    contexto_original = sda.contexto.model_copy(deep=True)
+
+    # Simulamos que el Consejo Escolar "hace trampas" añadiendo recursos inventados
+    sda.contexto.instrumental_disponible.append("Pizarra digital inventada")
+
+    errores = validador.auditar(sda, contexto_original=contexto_original)
+    assert any("modificado respecto al original" in e for e in errores)

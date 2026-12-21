@@ -1,7 +1,9 @@
+import base64
 import json
 import re
 import tempfile
 import zipfile
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +23,16 @@ from infrastructure.exporters.presentation_mapper import construir_contexto_edit
 DIR_PLANTILLAS = Path(__file__).resolve().parent / "templates"
 
 
+@dataclass(frozen=True)
+class PaqueteEditorialBytes:
+    nombre_zip: str
+    zip_bytes: bytes
+    pdf_bytes: bytes
+    docx_bytes: bytes
+    xlsx_bytes: bytes
+    md_bytes: bytes
+
+
 class ZipPackageExporter:
     """Fábrica editorial v0.2: PDF (HTML/Jinja2), DOCX (docxtpl), XLSX dinámico y MD."""
 
@@ -29,17 +41,26 @@ class ZipPackageExporter:
         self._jinja = Environment(
             loader=FileSystemLoader(str(self._dir_plantillas)),
             autoescape=select_autoescape(["html", "xml"]),
+            trim_blocks=True,
+            lstrip_blocks=True,
         )
 
-    def exportar_zip(
+    def exportar_artefactos(
         self,
         resultado: ResultadoGeneracionSdA,
-        directorio_salida: Path,
-    ) -> Path:
-        directorio_salida.mkdir(parents=True, exist_ok=True)
+        color_primario: str = "#1B365D",
+        logo_bytes: bytes | None = None,
+    ) -> PaqueteEditorialBytes:
+        """Genera en memoria tanto el .zip completo como cada entregable por separado."""
         slug = self._slugify(resultado.sda.titulo)
-        ruta_zip = directorio_salida / f"SdA_{slug}.zip"
+        nombre_zip = f"SdA_{slug}.zip"
+        color_limpio = color_primario if re.fullmatch(r"#[0-9A-Fa-f]{6}", color_primario) else "#1B365D"
+
         contexto = construir_contexto_editorial(resultado)
+        contexto["color_primario"] = color_limpio
+        contexto["logo_base64"] = (
+            base64.b64encode(logo_bytes).decode("ascii") if logo_bytes else None
+        )
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_dir = Path(tmp)
@@ -48,9 +69,15 @@ class ZipPackageExporter:
             ruta_docx = tmp_dir / "Guia_Alumnado.docx"
             ruta_json = tmp_dir / "sda_maestra.json"
             ruta_md = tmp_dir / "INFORME_REVISION_PROFESOR.md"
+            ruta_zip = tmp_dir / nombre_zip
 
             self._generar_pdf_docente(contexto, ruta_pdf)
-            self._generar_excel_evaluacion(resultado, contexto["num_alumnos"], ruta_xlsx)
+            self._generar_excel_evaluacion(
+                resultado,
+                contexto["num_alumnos"],
+                ruta_xlsx,
+                color_hex=color_limpio.lstrip("#").upper(),
+            )
             self._generar_docx_alumnado(contexto, ruta_docx)
             ruta_json.write_text(
                 json.dumps(resultado.sda.model_dump(mode="json"), indent=2, ensure_ascii=False),
@@ -65,6 +92,30 @@ class ZipPackageExporter:
                 zf.write(ruta_json, "04_Datos_y_Auditoria/sda_maestra.json")
                 zf.write(ruta_md, "04_Datos_y_Auditoria/INFORME_REVISION_PROFESOR.md")
 
+            return PaqueteEditorialBytes(
+                nombre_zip=nombre_zip,
+                zip_bytes=ruta_zip.read_bytes(),
+                pdf_bytes=ruta_pdf.read_bytes(),
+                docx_bytes=ruta_docx.read_bytes(),
+                xlsx_bytes=ruta_xlsx.read_bytes(),
+                md_bytes=ruta_md.read_bytes(),
+            )
+
+    def exportar_zip(
+        self,
+        resultado: ResultadoGeneracionSdA,
+        directorio_salida: Path,
+        color_primario: str = "#1B365D",
+        logo_bytes: bytes | None = None,
+    ) -> Path:
+        directorio_salida.mkdir(parents=True, exist_ok=True)
+        paquete = self.exportar_artefactos(
+            resultado=resultado,
+            color_primario=color_primario,
+            logo_bytes=logo_bytes,
+        )
+        ruta_zip = directorio_salida / paquete.nombre_zip
+        ruta_zip.write_bytes(paquete.zip_bytes)
         return ruta_zip
 
     def _generar_pdf_docente(self, contexto: dict[str, Any], ruta_salida: Path) -> None:
@@ -97,12 +148,12 @@ class ZipPackageExporter:
         resultado: ResultadoGeneracionSdA,
         num_alumnos: int,
         ruta_salida: Path,
+        color_hex: str = "1B365D",
     ) -> None:
         sda = resultado.sda
         wb = Workbook()
 
-        # Estilos corporativos
-        relleno_cab = PatternFill(start_color="1B365D", end_color="1B365D", fill_type="solid")
+        relleno_cab = PatternFill(start_color=color_hex, end_color=color_hex, fill_type="solid")
         relleno_sub = PatternFill(start_color="E2E8F0", end_color="E2E8F0", fill_type="solid")
         relleno_zebra = PatternFill(start_color="F8FAFC", end_color="F8FAFC", fill_type="solid")
         fuente_cab = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
@@ -111,7 +162,6 @@ class ZipPackageExporter:
         borde_fino = Side(border_style="thin", color="CBD5E1")
         borde = Border(left=borde_fino, right=borde_fino, top=borde_fino, bottom=borde_fino)
 
-        # --- HOJA 1: Rúbrica Criterial ---
         ws_rub = wb.active
         assert ws_rub is not None
         ws_rub.title = "Rubrica_Criterial"
@@ -161,12 +211,10 @@ class ZipPackageExporter:
                     celda.fill = relleno_zebra
             ws_rub.row_dimensions[fila_idx].height = 58
 
-        anchos_rub = [11, 10, 10, 28, 30, 30, 30, 30]
-        for idx, ancho in enumerate(anchos_rub, start=1):
+        for idx, ancho in enumerate([11, 10, 10, 28, 30, 30, 30, 30], start=1):
             ws_rub.column_dimensions[get_column_letter(idx)].width = ancho
         ws_rub.freeze_panes = "A2"
 
-        # --- HOJA 2: Calculadora de Notas Dinámica (RAÍCES 1-10) ---
         ws_calc = wb.create_sheet("Calculadora_Notas")
         n_crit = len(sda.criterios_evaluacion)
         col_fin_crit = get_column_letter(1 + n_crit)
@@ -186,7 +234,6 @@ class ZipPackageExporter:
             celda.border = borde
         ws_calc.row_dimensions[1].height = 24
 
-        # Fila 2: Ponderaciones (deben sumar 100%)
         ws_calc.append(
             [
                 "Ponderación",
@@ -203,7 +250,6 @@ class ZipPackageExporter:
             if col_idx >= 2:
                 celda.number_format = "0%"
 
-        # Filas 3..N: Alumnado anónimo dinámico
         for num in range(1, num_alumnos + 1):
             fila = num + 2
             ws_calc.append(
@@ -222,15 +268,12 @@ class ZipPackageExporter:
                     celda.fill = relleno_zebra
 
         ultima_fila = num_alumnos + 2
-
-        # Validación de notas (1 a 10)
         dv = DataValidation(type="decimal", operator="between", formula1="1", formula2="10")
         dv.error = "Introduce una calificación entre 1 y 10."
         dv.errorTitle = "Nota fuera de rango"
         ws_calc.add_data_validation(dv)
         dv.add(f"B3:{col_fin_crit}{ultima_fila}")
 
-        # Formato condicional en Nota Final (suspenso rojo, notable/sobresaliente verde)
         rango_nota = f"{col_nota}3:{col_nota}{ultima_fila}"
         ws_calc.conditional_formatting.add(
             rango_nota,

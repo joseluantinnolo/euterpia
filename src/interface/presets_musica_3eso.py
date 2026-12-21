@@ -72,3 +72,69 @@ def aplicar_modo_sin_pantallas(
         "del alumnado; el producto final debe ser una interpretación acústica en directo."
     )
     return filtrado, f"{idea_o_tema.strip()}{instruccion}"
+
+FILTROS_REGENERACION_IDEAS: dict[str, str] = {
+    "Sin filtro adicional (sorpréndeme)": "",
+    "Más práctica instrumental en grupo": (
+        "Prioriza retos centrados en la interpretación instrumental colectiva con Orff, "
+        "percusión o flauta desde la sesión 2."
+    ),
+    "Más teatral / escénica y expresiva": (
+        "Prioriza propuestas con puesta en escena, dramatización, narrativa o música incidental."
+    ),
+    "Visibilizar compositoras y repertorio femenino": (
+        "Incluye obligatoriamente al menos una compositora histórica relevante del periodo "
+        "junto a los referentes del temario."
+    ),
+    "Menos tecnología / 100% acústico": (
+        "Propón alternativas puramente acústicas y manipulativas sin depender de ordenadores."
+    ),
+}
+
+CHIPS_AJUSTE_DOCENTE: list[str] = [
+    "Rol protagonista para alumnado de Conservatorio/AACC",
+    "Evaluación ágil en la sesión final (máx. 30 min de muestra)",
+    "Producto final breve (60–90 segundos por grupo)",
+    "Reforzar apoyos visuales y tiempos cortos para TDAH/DEA",
+    "Incluir una compositora en las audiciones de referencia",
+]
+
+
+def construir_prompt_regeneracion(
+    tema_base: str,
+    titulos_descartados: list[str],
+    filtro_elegido: str,
+) -> str:
+    """Construye una petición enriquecida para 'Dame otras 3 ideas' sin repetir enfoques previos."""
+    bloques: list[str] = [tema_base.strip()]
+    if titulos_descartados:
+        lista_desc = "; ".join(titulos_descartados)
+        bloques.append(
+            f"[REGENERACIÓN CREATIVA]: Propón 3-4 enfoques completamente distintos a estas "
+            f"ideas ya descartadas por el docente: {lista_desc}."
+        )
+    instruccion_filtro = FILTROS_REGENERACION_IDEAS.get(filtro_elegido, "")
+    if instruccion_filtro:
+        bloques.append(f"[ENFOQUE PRIORITARIO DEL DOCENTE]: {instruccion_filtro}")
+    return "\n\n".join(bloques)
+
+
+def construir_notas_hitl(
+    titulo_idea_hibrida: str | None,
+    repertorio_idea_hibrida: list[str],
+    chips_seleccionados: list[str],
+    notas_libres: str,
+) -> str:
+    """Combina hibridación explícita, chips rápidos y notas libres para DecisionHumanaIdea."""
+    partes: list[str] = []
+    if titulo_idea_hibrida and repertorio_idea_hibrida:
+        obras = ", ".join(repertorio_idea_hibrida)
+        partes.append(
+            f"Hibridación solicitada: integrar también el repertorio/enfoque de "
+            f"'{titulo_idea_hibrida}' ({obras})."
+        )
+    if chips_seleccionados:
+        partes.append("Ajustes prioritarios del docente: " + "; ".join(chips_seleccionados) + ".")
+    if notas_libres.strip():
+        partes.append(notas_libres.strip())
+    return " ".join(partes)

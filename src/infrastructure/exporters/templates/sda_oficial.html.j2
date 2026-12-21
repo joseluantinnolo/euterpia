@@ -21,7 +21,7 @@
       line-height: 1.4;
     }
     .banner {
-      background-color: #1b365d;
+      background-color: {{ color_primario | default('#1B365D') }};
       color: #ffffff;
       padding: 14px 18px;
       border-bottom: 4px solid #c59b27;
@@ -38,8 +38,8 @@
     }
     h2 {
       font-size: 11.5pt;
-      color: #1b365d;
-      border-bottom: 1.5px solid #1b365d;
+      color: {{ color_primario | default('#1B365D') }};
+      border-bottom: 1.5px solid {{ color_primario | default('#1B365D') }};
       padding-bottom: 3px;
       margin-top: 14px;
       margin-bottom: 8px;
@@ -52,7 +52,7 @@
     }
     .etiqueta {
       font-weight: bold;
-      color: #1b365d;
+      color: {{ color_primario | default('#1B365D') }};
     }
     table {
       width: 100%;
@@ -61,15 +61,15 @@
       font-size: 8.5pt;
     }
     th {
-      background-color: #1b365d;
+      background-color: {{ color_primario | default('#1B365D') }};
       color: #ffffff;
       text-align: left;
       padding: 5px 6px;
-      border: 1px solid #1b365d;
+      border: 1px solid {{ color_primario | default('#1B365D') }};
     }
     td {
       padding: 5px 6px;
-      border: 1px solid #cbd5e1;
+      border: 1px solid {{ color_primario | default('#1B365D') }};
       vertical-align: top;
     }
     tr.alt td {
@@ -98,6 +98,9 @@
   </div>
 
   <div class="banner">
+    {% if logo_base64 %}
+    <img src="data:image/png;base64,{{ logo_base64 }}" style="height: 36px; float: right;" />
+    {% endif %}
     <h1>{{ titulo }}</h1>
     <div class="meta">
       <strong>Centro:</strong> {{ centro }} |

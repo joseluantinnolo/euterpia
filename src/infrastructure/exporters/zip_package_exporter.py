@@ -1,42 +1,35 @@
+import json
 import re
 import tempfile
 import zipfile
 from pathlib import Path
+from typing import Any
 
-from docx import Document
-from fpdf import FPDF
+from docxtpl import DocxTemplate
+from jinja2 import Environment, FileSystemLoader, select_autoescape
 from openpyxl import Workbook
+from openpyxl.formatting.rule import CellIsRule
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.datavalidation import DataValidation
+from xhtml2pdf import pisa
 
 from application.use_cases.generar_sda import ResultadoGeneracionSdA
-from domain.models.sda import SituacionAprendizaje
+from infrastructure.exporters.docx_template_builder import crear_plantilla_guia_alumnado
+from infrastructure.exporters.presentation_mapper import construir_contexto_editorial
 
-
-def _slug(texto: str) -> str:
-    limpio = re.sub(r"[^a-zA-Z0-9]+", "_", texto.strip()).strip("_")
-    return limpio[:50] or "SdA_Musica"
-
-
-def _sanitizar_pdf(texto: str) -> str:
-    """Normaliza caracteres tipográficos para compatibilidad segura con fuentes estándar PDF."""
-    reemplazos = {
-        "—": "-",
-        "–": "-",
-        "“": '"',
-        "”": '"',
-        "‘": "'",
-        "’": "'",
-        "…": "...",
-        "≥": ">=",
-        "≤": "<=",
-        "•": "-",
-    }
-    for origen, destino in reemplazos.items():
-        texto = texto.replace(origen, destino)
-    return texto.encode("latin-1", errors="replace").decode("latin-1")
+DIR_PLANTILLAS = Path(__file__).resolve().parent / "templates"
 
 
 class ZipPackageExporter:
-    """Adaptador de infraestructura que materializa el JSON Maestro en un paquete .zip."""
+    """Fábrica editorial v0.2: PDF (HTML/Jinja2), DOCX (docxtpl), XLSX dinámico y MD."""
+
+    def __init__(self, dir_plantillas: Path | None = None) -> None:
+        self._dir_plantillas = dir_plantillas or DIR_PLANTILLAS
+        self._jinja = Environment(
+            loader=FileSystemLoader(str(self._dir_plantillas)),
+            autoescape=select_autoescape(["html", "xml"]),
+        )
 
     def exportar_zip(
         self,
@@ -44,133 +37,105 @@ class ZipPackageExporter:
         directorio_salida: Path,
     ) -> Path:
         directorio_salida.mkdir(parents=True, exist_ok=True)
-        nombre_zip = f"SdA_{_slug(resultado.sda.titulo)}_3ESO.zip"
-        ruta_zip = directorio_salida / nombre_zip
+        slug = self._slugify(resultado.sda.titulo)
+        ruta_zip = directorio_salida / f"SdA_{slug}.zip"
+        contexto = construir_contexto_editorial(resultado)
 
-        with tempfile.TemporaryDirectory() as tmp_dir:
-            base = Path(tmp_dir)
-            ruta_pdf = base / "Situacion_de_aprendizaje_completa.pdf"
-            ruta_xlsx = base / "Rubrica_y_Calculadora_Notas.xlsx"
-            ruta_docx = base / "Guia_Alumnado.docx"
-            ruta_md = base / "INFORME_REVISION_PROFESOR.md"
-            ruta_json = base / "sda_maestra.json"
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            ruta_pdf = tmp_dir / "Situacion_de_aprendizaje_completa.pdf"
+            ruta_xlsx = tmp_dir / "Rubrica_y_Calculadora_Notas.xlsx"
+            ruta_docx = tmp_dir / "Guia_Alumnado.docx"
+            ruta_json = tmp_dir / "sda_maestra.json"
+            ruta_md = tmp_dir / "INFORME_REVISION_PROFESOR.md"
 
-            self._generar_pdf_oficial(resultado.sda, ruta_pdf)
-            self._generar_excel_evaluacion(resultado.sda, ruta_xlsx)
-            self._generar_docx_alumnado(resultado, ruta_docx)
-            self._generar_informe_inspector(resultado, ruta_md)
+            self._generar_pdf_docente(contexto, ruta_pdf)
+            self._generar_excel_evaluacion(resultado, contexto["num_alumnos"], ruta_xlsx)
+            self._generar_docx_alumnado(contexto, ruta_docx)
             ruta_json.write_text(
-                resultado.sda.model_dump_json(indent=2),
+                json.dumps(resultado.sda.model_dump(mode="json"), indent=2, ensure_ascii=False),
                 encoding="utf-8",
             )
+            self._generar_informe_inspector(contexto, ruta_md)
 
             with zipfile.ZipFile(ruta_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-                zf.write(ruta_pdf, "01_Legal_PGA/Situacion_de_aprendizaje_completa.pdf")
-                zf.write(ruta_json, "01_Legal_PGA/sda_maestra.json")
-                zf.write(ruta_xlsx, "02_Evaluacion/Rubrica_y_Calculadora_Notas.xlsx")
+                zf.write(ruta_pdf, "01_Programacion_Docente/Situacion_de_aprendizaje_completa.pdf")
+                zf.write(ruta_xlsx, "02_Evaluacion_Criterial/Rubrica_y_Calculadora_Notas.xlsx")
                 zf.write(ruta_docx, "03_Material_Alumnado/Guia_Alumnado.docx")
-                zf.write(ruta_md, "04_Informe_Inspector/INFORME_REVISION_PROFESOR.md")
+                zf.write(ruta_json, "04_Datos_y_Auditoria/sda_maestra.json")
+                zf.write(ruta_md, "04_Datos_y_Auditoria/INFORME_REVISION_PROFESOR.md")
 
         return ruta_zip
 
-    def _generar_pdf_oficial(self, sda: SituacionAprendizaje, ruta: Path) -> None:
-        pdf = FPDF()
-        pdf.set_auto_page_break(auto=True, margin=15)
-        pdf.add_page()
-
-        def escribir(texto: str, alto: float = 6.0) -> None:
-            pdf.set_x(pdf.l_margin)
-            pdf.multi_cell(
-                pdf.epw,
-                alto,
-                _sanitizar_pdf(texto),
-                new_x="LMARGIN",
-                new_y="NEXT",
+    def _generar_pdf_docente(self, contexto: dict[str, Any], ruta_salida: Path) -> None:
+        plantilla = self._jinja.get_template("sda_oficial.html.j2")
+        html_renderizado = plantilla.render(**contexto)
+        with ruta_salida.open("wb") as archivo_pdf:
+            estado = pisa.CreatePDF(
+                src=html_renderizado.encode("utf-8"),
+                dest=archivo_pdf,
+                encoding="utf-8",
             )
+        if estado.err:
+            raise RuntimeError(f"Error al generar el PDF editorial con xhtml2pdf: {estado.err}")
 
-        def titulo_seccion(texto: str) -> None:
-            pdf.ln(3)
-            pdf.set_font("Helvetica", "B", 12)
-            escribir(texto, alto=7.0)
-            pdf.set_font("Helvetica", "", 10)
+    def _generar_docx_alumnado(self, contexto: dict[str, Any], ruta_salida: Path) -> None:
+        ruta_plantilla = self._dir_plantillas / "guia_alumnado_base.docx"
+        if not ruta_plantilla.exists():
+            crear_plantilla_guia_alumnado(ruta_plantilla)
 
-        pdf.set_font("Helvetica", "B", 15)
-        escribir(f"SITUACION DE APRENDIZAJE: {sda.titulo}", alto=8.0)
-        pdf.set_font("Helvetica", "", 10)
-        escribir(
-            f"Centro: {sda.contexto.nombre_centro} | Curso: {sda.contexto.curso} "
-            f"| {sda.contexto.comunidad_autonoma} (Decreto 65/2022)"
-        )
+        doc = DocxTemplate(str(ruta_plantilla))
+        doc.render(contexto)
+        doc.save(str(ruta_salida))
 
-        titulo_seccion("1. Justificacion, Reto y Producto Final")
-        escribir(f"Justificacion: {sda.justificacion_vida_cotidiana}")
-        escribir(f"Reto autentico: {sda.reto_autentico}")
-        escribir(f"Producto final: {sda.producto_final}")
-        escribir(f"Rol simulado: {sda.rol_profesional_simulado}")
-        escribir(f"Comprension lectora (art. 4.3): {sda.actividad_comprension_lectora}")
-        escribir(f"Aportacion 5% proyectos: {sda.aportacion_proyectos_colaborativos_5_porciento}")
-        escribir(f"Propiedad intelectual: {sda.licencias_y_propiedad_intelectual}")
+    def _generar_informe_inspector(self, contexto: dict[str, Any], ruta_salida: Path) -> None:
+        plantilla = self._jinja.get_template("informe_inspector.md.j2")
+        ruta_salida.write_text(plantilla.render(**contexto), encoding="utf-8")
 
-        titulo_seccion("2. Concrecion Curricular (Decreto 65/2022)")
-        escribir(f"Objetivos de etapa: {', '.join(sda.objetivos_etapa)}")
-        escribir(f"Descriptores operativos: {', '.join(sda.descriptores_operativos)}")
-        escribir(f"Competencias especificas: {', '.join(sda.competencias_especificas)}")
-        escribir(f"Contenidos: {', '.join(sda.contenidos)}")
-
-        titulo_seccion("3. Criterios de Evaluacion y Ponderacion (Orden 1712/2023)")
-        for crit in sda.criterios_evaluacion:
-            escribir(
-                f"- {crit.codigo} ({crit.ponderacion}%): {crit.nombre_instrumento} "
-                f"[{crit.tipo_instrumento.value}]"
-            )
-
-        titulo_seccion("4. Inclusion (DUA, Decreto 23/2023 y Plan IncluYO)")
-        for medida in sda.medidas_dua:
-            escribir(
-                f"- [{medida.principio.value}] Barrera: {medida.barrera_detectada} "
-                f"-> Medida: {medida.accion_aula}"
-            )
-        escribir(f"Enriquecimiento AACC/Conservatorio: {sda.enriquecimiento_aacc_conservatorio}")
-
-        titulo_seccion("5. Salvaguarda Digital (Decreto 64/2025) y Privacidad (AEPD 2026)")
-        sd = sda.salvaguarda_digital
-        escribir(f"Uso de dispositivos: {sd.uso_dispositivos_aula}")
-        escribir(
-            f"Moviles personales: NO | Deberes digitales evaluables en casa: NO | "
-            f"Custodia EducaMadrid: {'SI' if sd.custodia_en_educamadrid else 'NO'}"
-        )
-
-        titulo_seccion("6. Secuenciacion de Sesiones")
-        for ses in sda.sesiones:
-            agrup = ", ".join(a.value for a in ses.agrupamientos)
-            acts = "; ".join(ses.actividades)
-            escribir(
-                f"Sesion {ses.numero} ({ses.duracion_minutos} min - {ses.fase.value}): "
-                f"{ses.titulo} | Agrupamientos: {agrup} | Actividades: {acts}"
-            )
-
-        pdf.output(str(ruta))
-
-    def _generar_excel_evaluacion(self, sda: SituacionAprendizaje, ruta: Path) -> None:
+    def _generar_excel_evaluacion(
+        self,
+        resultado: ResultadoGeneracionSdA,
+        num_alumnos: int,
+        ruta_salida: Path,
+    ) -> None:
+        sda = resultado.sda
         wb = Workbook()
 
-        # Hoja 1: Rúbrica analítica por criterio
+        # Estilos corporativos
+        relleno_cab = PatternFill(start_color="1B365D", end_color="1B365D", fill_type="solid")
+        relleno_sub = PatternFill(start_color="E2E8F0", end_color="E2E8F0", fill_type="solid")
+        relleno_zebra = PatternFill(start_color="F8FAFC", end_color="F8FAFC", fill_type="solid")
+        fuente_cab = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+        fuente_negrita = Font(name="Calibri", size=10, bold=True, color="1E293B")
+        fuente_normal = Font(name="Calibri", size=10, color="1E293B")
+        borde_fino = Side(border_style="thin", color="CBD5E1")
+        borde = Border(left=borde_fino, right=borde_fino, top=borde_fino, bottom=borde_fino)
+
+        # --- HOJA 1: Rúbrica Criterial ---
         ws_rub = wb.active
         assert ws_rub is not None
         ws_rub.title = "Rubrica_Criterial"
-        ws_rub.append(
-            [
-                "Criterio",
-                "CE Padre",
-                "Peso (%)",
-                "Instrumento",
-                "Iniciado (1-4)",
-                "En proceso (5-6)",
-                "Adquirido (7-8)",
-                "Avanzado (9-10)",
-            ]
-        )
-        for crit in sda.criterios_evaluacion:
+
+        cab_rub = [
+            "Criterio",
+            "CE Padre",
+            "Peso (%)",
+            "Instrumento",
+            "Iniciado (1-4)",
+            "En proceso (5-6)",
+            "Adquirido (7-8)",
+            "Avanzado (9-10)",
+        ]
+        ws_rub.append(cab_rub)
+        for col_idx in range(1, len(cab_rub) + 1):
+            celda = ws_rub.cell(row=1, column=col_idx)
+            celda.fill = relleno_cab
+            celda.font = fuente_cab
+            celda.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+            celda.border = borde
+        ws_rub.row_dimensions[1].height = 26
+
+        for fila_idx, crit in enumerate(sda.criterios_evaluacion, start=2):
             ws_rub.append(
                 [
                     crit.codigo,
@@ -183,133 +148,118 @@ class ZipPackageExporter:
                     crit.rubrica_niveles.avanzado,
                 ]
             )
+            for col_idx in range(1, 9):
+                celda = ws_rub.cell(row=fila_idx, column=col_idx)
+                celda.font = fuente_negrita if col_idx <= 3 else fuente_normal
+                celda.border = borde
+                celda.alignment = Alignment(
+                    horizontal="center" if col_idx <= 3 else "left",
+                    vertical="top",
+                    wrap_text=True,
+                )
+                if fila_idx % 2 == 1:
+                    celda.fill = relleno_zebra
+            ws_rub.row_dimensions[fila_idx].height = 58
 
-        # Hoja 2: Calculadora criterial con fórmulas reales (compatible con Raíces 1-10)
+        anchos_rub = [11, 10, 10, 28, 30, 30, 30, 30]
+        for idx, ancho in enumerate(anchos_rub, start=1):
+            ws_rub.column_dimensions[get_column_letter(idx)].width = ancho
+        ws_rub.freeze_panes = "A2"
+
+        # --- HOJA 2: Calculadora de Notas Dinámica (RAÍCES 1-10) ---
         ws_calc = wb.create_sheet("Calculadora_Notas")
-        codigos = [c.codigo for c in sda.criterios_evaluacion]
-        pesos = [c.ponderacion / 100.0 for c in sda.criterios_evaluacion]
+        n_crit = len(sda.criterios_evaluacion)
+        col_fin_crit = get_column_letter(1 + n_crit)
+        col_nota = get_column_letter(2 + n_crit)
 
-        ws_calc.append(["Alumnado (Codigo anonimo)"] + codigos + ["Nota Final (1-10)"])
+        cab_calc = [
+            "Alumnado (Código anónimo)",
+            *[c.codigo for c in sda.criterios_evaluacion],
+            "Nota Final (1-10)",
+        ]
+        ws_calc.append(cab_calc)
+        for col_idx in range(1, len(cab_calc) + 1):
+            celda = ws_calc.cell(row=1, column=col_idx)
+            celda.fill = relleno_cab
+            celda.font = fuente_cab
+            celda.alignment = Alignment(horizontal="center", vertical="center")
+            celda.border = borde
+        ws_calc.row_dimensions[1].height = 24
+
+        # Fila 2: Ponderaciones (deben sumar 100%)
         ws_calc.append(
-            ["Ponderacion"] + pesos + [f"=SUM(B2:{self._col_excel(len(codigos) + 1)}2)"]
+            [
+                "Ponderación",
+                *[round(c.ponderacion / 100.0, 4) for c in sda.criterios_evaluacion],
+                f"=SUM(B2:{col_fin_crit}2)",
+            ]
+        )
+        for col_idx in range(1, len(cab_calc) + 1):
+            celda = ws_calc.cell(row=2, column=col_idx)
+            celda.fill = relleno_sub
+            celda.font = fuente_negrita
+            celda.border = borde
+            celda.alignment = Alignment(horizontal="center")
+            if col_idx >= 2:
+                celda.number_format = "0%"
+
+        # Filas 3..N: Alumnado anónimo dinámico
+        for num in range(1, num_alumnos + 1):
+            fila = num + 2
+            ws_calc.append(
+                [
+                    f"Alumno_{num:02d}",
+                    *[7 for _ in sda.criterios_evaluacion],
+                    f"=ROUND(SUMPRODUCT($B$2:${col_fin_crit}$2, B{fila}:{col_fin_crit}{fila}), 0)",
+                ]
+            )
+            for col_idx in range(1, len(cab_calc) + 1):
+                celda = ws_calc.cell(row=fila, column=col_idx)
+                celda.font = fuente_negrita if col_idx == len(cab_calc) else fuente_normal
+                celda.border = borde
+                celda.alignment = Alignment(horizontal="left" if col_idx == 1 else "center")
+                if num % 2 == 0:
+                    celda.fill = relleno_zebra
+
+        ultima_fila = num_alumnos + 2
+
+        # Validación de notas (1 a 10)
+        dv = DataValidation(type="decimal", operator="between", formula1="1", formula2="10")
+        dv.error = "Introduce una calificación entre 1 y 10."
+        dv.errorTitle = "Nota fuera de rango"
+        ws_calc.add_data_validation(dv)
+        dv.add(f"B3:{col_fin_crit}{ultima_fila}")
+
+        # Formato condicional en Nota Final (suspenso rojo, notable/sobresaliente verde)
+        rango_nota = f"{col_nota}3:{col_nota}{ultima_fila}"
+        ws_calc.conditional_formatting.add(
+            rango_nota,
+            CellIsRule(
+                operator="lessThan",
+                formula=["5"],
+                fill=PatternFill(start_color="FEE2E2", end_color="FEE2E2", fill_type="solid"),
+                font=Font(color="991B1B", bold=True),
+            ),
+        )
+        ws_calc.conditional_formatting.add(
+            rango_nota,
+            CellIsRule(
+                operator="greaterThanOrEqual",
+                formula=["9"],
+                fill=PatternFill(start_color="DCFCE7", end_color="DCFCE7", fill_type="solid"),
+                font=Font(color="166534", bold=True),
+            ),
         )
 
-        col_fin = self._col_excel(len(codigos) + 1)
-        for idx in range(1, 6):
-            fila = idx + 2
-            formula = f"=ROUND(SUMPRODUCT($B$2:${col_fin}$2, B{fila}:{col_fin}{fila}), 0)"
-            ws_calc.append([f"Alumno_{idx:02d}"] + [7] * len(codigos) + [formula])
+        ws_calc.column_dimensions["A"].width = 26
+        for idx in range(2, len(cab_calc)):
+            ws_calc.column_dimensions[get_column_letter(idx)].width = 12
+        ws_calc.column_dimensions[col_nota].width = 18
+        ws_calc.freeze_panes = "A3"
 
-        wb.save(ruta)
+        wb.save(str(ruta_salida))
 
     @staticmethod
-    def _col_excel(indice: int) -> str:
-        """Convierte un índice 1-based (1=A, 2=B...) a letra de columna Excel."""
-        letras = ""
-        while indice > 0:
-            indice, resto = divmod(indice - 1, 26)
-            letras = chr(65 + resto) + letras
-        return letras
-
-    def _generar_docx_alumnado(
-        self,
-        resultado: ResultadoGeneracionSdA,
-        ruta_salida: Path,
-    ) -> None:
-        doc = Document()
-        material = resultado.material_alumnado
-        sda = resultado.sda
-
-        if material is not None:
-            doc.add_heading(material.titulo_cercano, level=0)
-            doc.add_paragraph(f"Materia: Música ({sda.contexto.curso}) | {sda.contexto.nombre_centro}")
-
-            doc.add_heading("Vuestra Misión", level=1)
-            doc.add_paragraph(material.mision_equipo)
-            doc.add_paragraph(f"Producto final: {material.producto_a_entregar}")
-
-            doc.add_heading("Lectura y Vocabulario Musical", level=1)
-            doc.add_paragraph(material.actividad_lectura_cercana)
-
-            doc.add_heading("Roles del Equipo", level=1)
-            tabla_roles = doc.add_table(rows=1, cols=2)
-            tabla_roles.rows[0].cells[0].text = "Rol"
-            tabla_roles.rows[0].cells[1].text = "Responsabilidades"
-            for rol in material.tabla_roles:
-                fila = tabla_roles.add_row().cells
-                fila[0].text = rol.nombre_rol
-                fila[1].text = rol.responsabilidades
-
-            doc.add_heading("Guion Sonoro (Cue Sheet)", level=1)
-            tabla_cue = doc.add_table(rows=1, cols=4)
-            cabeceras = ["Tiempo / Bloque", "Qué ocurre", "Música / Efecto Foley", "Responsable"]
-            for i, texto in enumerate(cabeceras):
-                tabla_cue.rows[0].cells[i].text = texto
-            for entrada in material.guion_trabajo_cue_sheet:
-                fila = tabla_cue.add_row().cells
-                fila[0].text = entrada.bloque_o_tiempo
-                fila[1].text = entrada.que_ocurre
-                fila[2].text = entrada.recurso_musical_o_efecto
-                fila[3].text = entrada.responsable_rol
-
-            doc.add_heading("Hoja de Ruta por Sesiones", level=1)
-            for sesion in material.hoja_ruta_sesiones:
-                doc.add_heading(f"Sesión {sesion.numero}: {sesion.titulo}", level=2)
-                doc.add_paragraph(f"Objetivo del día: {sesion.mision_del_dia}")
-                for paso in sesion.pasos_practicos:
-                    doc.add_paragraph(paso, style="List Bullet")
-
-            doc.add_heading("Cómo se evalúa vuestro trabajo", level=1)
-            for item in material.rubrica_alumnado:
-                doc.add_paragraph(
-                    f"{item.que_se_evalua} ({item.peso_porcentaje:.0f}%): "
-                    f"{item.nivel_excelente_en_tus_palabras}",
-                    style="List Bullet",
-                )
-            doc.save(str(ruta_salida))
-            return
-
-        # Fallback v0.1 si no hay MaterialAlumnado
-        doc.add_heading(f"Guia del Alumnado: {sda.titulo}", level=0)
-        doc.add_paragraph(f"Materia: Musica ({sda.contexto.curso}) | Centro: {sda.contexto.nombre_centro}")
-        doc.add_heading("Vuestro Reto", level=1)
-        doc.add_paragraph(f"Rol del equipo: {sda.rol_profesional_simulado}")
-        doc.add_paragraph(sda.reto_autentico)
-        doc.save(str(ruta_salida))
-
-    def _generar_informe_inspector(
-        self,
-        resultado: ResultadoGeneracionSdA,
-        ruta: Path,
-    ) -> None:
-        d = resultado.dictamen_final
-        estado = "APROBADO" if d.aprobado else "REQUIERE REVISION CRITICA"
-        lineas = [
-            f"# Informe de Revision del Inspector - {resultado.sda.titulo}",
-            "",
-            f"**Estado normativo:** {estado}",
-            (
-                f"**Curso y marco:** {resultado.sda.contexto.curso} - "
-                f"{resultado.sda.contexto.comunidad_autonoma} (Decreto 65/2022)"
-            ),
-            "",
-            "## 1. Errores criticos pendientes",
-        ]
-        if d.errores_criticos:
-            lineas.extend(f"- [ ] {err}" for err in d.errores_criticos)
-        else:
-            lineas.append("- Ninguno. Validacion determinista y curricular superada.")
-
-        lineas.extend(["", "## 2. Avisos de revision humana para el docente"])
-        if d.advertencias_profesor:
-            lineas.extend(f"- [ ] {adv}" for adv in d.advertencias_profesor)
-        else:
-            lineas.append("- Sin advertencias adicionales.")
-
-        lineas.extend(["", "## 3. Trazabilidad del Comite Multi-Agente (Supervision Humana)"])
-        for traza in resultado.trazas:
-            lineas.append(f"- **{traza.agente}:** {traza.resumen}")
-            for err in traza.errores_detectados:
-                lineas.append(f"  - Incidencia detectada: {err}")
-
-        ruta.write_text("\n".join(lineas) + "\n", encoding="utf-8")
+    def _slugify(texto: str) -> str:
+        limpio = re.sub(r"[^a-zA-Z0-9]+", "_", texto).strip("_")
+        return limpio[:50] or "Musica_3ESO"

@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 1.8cm 1.6cm 2cm 1.6cm;
+      @frame footer_frame {
+        -pdf-frame-content: footer_content;
+        bottom: 0.7cm;
+        left: 1.6cm;
+        right: 1.6cm;
+        height: 0.8cm;
+      }
+    }
+    body {
+      font-family: Helvetica, Arial, sans-serif;
+      font-size: 9.5pt;
+      color: #1f2937;
+      line-height: 1.4;
+    }
+    .banner {
+      background-color: #1b365d;
+      color: #ffffff;
+      padding: 14px 18px;
+      border-bottom: 4px solid #c59b27;
+      margin-bottom: 14px;
+    }
+    .banner h1 {
+      margin: 0 0 6px 0;
+      font-size: 15pt;
+      color: #ffffff;
+    }
+    .banner .meta {
+      font-size: 8.8pt;
+      color: #dbeafe;
+    }
+    h2 {
+      font-size: 11.5pt;
+      color: #1b365d;
+      border-bottom: 1.5px solid #1b365d;
+      padding-bottom: 3px;
+      margin-top: 14px;
+      margin-bottom: 8px;
+    }
+    .caja {
+      background-color: #f8fafc;
+      border: 1px solid #cbd5e1;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+    }
+    .etiqueta {
+      font-weight: bold;
+      color: #1b365d;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 10px;
+      font-size: 8.5pt;
+    }
+    th {
+      background-color: #1b365d;
+      color: #ffffff;
+      text-align: left;
+      padding: 5px 6px;
+      border: 1px solid #1b365d;
+    }
+    td {
+      padding: 5px 6px;
+      border: 1px solid #cbd5e1;
+      vertical-align: top;
+    }
+    tr.alt td {
+      background-color: #f8fafc;
+    }
+    ul {
+      margin: 2px 0;
+      padding-left: 16px;
+    }
+    .badge-ok {
+      color: #166534;
+      font-weight: bold;
+    }
+    #footer_content {
+      font-size: 7.5pt;
+      color: #64748b;
+      text-align: right;
+      border-top: 0.5px solid #cbd5e1;
+      padding-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div id="footer_content">
+    EuterpIA | {{ centro }} — Música {{ curso }} ({{ comunidad }}, Decreto 65/2022) | Página <pdf:pagenumber /> de <pdf:pagecount />
+  </div>
+
+  <div class="banner">
+    <h1>{{ titulo }}</h1>
+    <div class="meta">
+      <strong>Centro:</strong> {{ centro }} |
+      <strong>Curso:</strong> {{ curso }} |
+      <strong>Temporalización:</strong> {{ num_sesiones }} sesiones |
+      <strong>Marco:</strong> {{ comunidad }} (Decreto 65/2022)
+    </div>
+  </div>
+
+  <h2>1. Identificación, Reto Auténtico y Producto Final</h2>
+  <div class="caja">
+    <p><span class="etiqueta">Justificación cotidiana:</span> {{ justificacion }}</p>
+    <p><span class="etiqueta">Reto auténtico:</span> {{ reto_autentico }}</p>
+    <p><span class="etiqueta">Producto final:</span> {{ producto_final }}</p>
+    <p><span class="etiqueta">Rol profesional simulado:</span> {{ rol_simulado }}</p>
+    <p><span class="etiqueta">Perfil del grupo (anonimizado):</span> {{ perfil_alumnado }}</p>
+    <p><span class="etiqueta">Inventario disponible:</span> {{ instrumental }}</p>
+  </div>
+
+  <table>
+    <tr>
+      <th style="width: 28%;">Precepto normativo</th>
+      <th>Concreción en la Situación de Aprendizaje</th>
+    </tr>
+    <tr>
+      <td><strong>Comprensión lectora (art. 4.3)</strong></td>
+      <td>{{ comprension_lectora }}</td>
+    </tr>
+    <tr class="alt">
+      <td><strong>Proyectos colaborativos (5%)</strong></td>
+      <td>{{ proyectos_5_porciento }}</td>
+    </tr>
+    <tr>
+      <td><strong>Propiedad intelectual (RDL 1/1996)</strong></td>
+      <td>{{ propiedad_intelectual }}</td>
+    </tr>
+    <tr class="alt">
+      <td><strong>Elementos transversales e interdisciplinariedad</strong></td>
+      <td>{{ elementos_transversales }} | <em>Conexión:</em> {{ conexion_interdisciplinar }}</td>
+    </tr>
+  </table>
+
+  <h2>2. Concreción Curricular (Decreto 65/2022)</h2>
+  <table>
+    <tr>
+      <th style="width: 26%;">Elemento curricular</th>
+      <th>Códigos oficiales seleccionados</th>
+    </tr>
+    <tr>
+      <td><strong>Objetivos de etapa</strong></td>
+      <td>{{ objetivos_etapa }}</td>
+    </tr>
+    <tr class="alt">
+      <td><strong>Descriptores operativos</strong></td>
+      <td>{{ descriptores }}</td>
+    </tr>
+    <tr>
+      <td><strong>Competencias específicas</strong></td>
+      <td>{{ competencias }}</td>
+    </tr>
+    <tr class="alt">
+      <td><strong>Contenidos (Bloques A, B y C)</strong></td>
+      <td>{{ contenidos }}</td>
+    </tr>
+  </table>
+
+  <h2>3. Evaluación Criterial y Ponderación (Orden 1712/2023)</h2>
+  <table>
+    <tr>
+      <th style="width: 10%;">Criterio</th>
+      <th style="width: 8%;">CE</th>
+      <th style="width: 9%;">Peso</th>
+      <th style="width: 25%;">Instrumento</th>
+      <th>Desempeño adquirido (7-8) / avanzado (9-10)</th>
+    </tr>
+    {% for c in criterios %}
+    <tr class="{{ 'alt' if loop.index is even else '' }}">
+      <td><strong>{{ c.codigo }}</strong></td>
+      <td>{{ c.ce_padre }}</td>
+      <td><strong>{{ c.ponderacion }}</strong></td>
+      <td>{{ c.instrumento }}<br /><em>({{ c.tipo_instrumento }})</em></td>
+      <td><strong>Adquirido:</strong> {{ c.adquirido }}<br /><strong>Avanzado:</strong> {{ c.avanzado }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <h2>4. Inclusión Educativa (DUA, Decreto 23/2023 y Plan IncluYO)</h2>
+  <table>
+    <tr>
+      <th style="width: 24%;">Principio DUA</th>
+      <th style="width: 34%;">Barrera detectada</th>
+      <th>Acción concreta de aula</th>
+    </tr>
+    {% for m in medidas_dua %}
+    <tr class="{{ 'alt' if loop.index is even else '' }}">
+      <td><strong>{{ m.principio }}</strong></td>
+      <td>{{ m.barrera }}</td>
+      <td>{{ m.accion }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  {% if adaptaciones_neae %}
+  <table>
+    <tr>
+      <th style="width: 24%;">Perfil destinatario</th>
+      <th style="width: 26%;">Tipo de medida</th>
+      <th>Adaptación concreta</th>
+    </tr>
+    {% for a in adaptaciones_neae %}
+    <tr class="{{ 'alt' if loop.index is even else '' }}">
+      <td><strong>{{ a.perfil }}</strong></td>
+      <td>{{ a.tipo }}</td>
+      <td>{{ a.medida }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+
+  <div class="caja">
+    <span class="etiqueta">Enriquecimiento AACC / Conservatorio:</span> {{ enriquecimiento_aacc }}
+  </div>
+
+  <h2>5. Salvaguarda Digital (Decreto 64/2025) y Privacidad (Guía AEPD 2026)</h2>
+  <table>
+    <tr>
+      <th>Uso de dispositivos en aula</th>
+      <th style="width: 14%;">Móviles</th>
+      <th style="width: 16%;">Deberes dig.</th>
+      <th style="width: 16%;">EducaMadrid</th>
+    </tr>
+    <tr>
+      <td>{{ salvaguarda.uso_dispositivos }}</td>
+      <td class="badge-ok">{{ salvaguarda.moviles }}</td>
+      <td class="badge-ok">{{ salvaguarda.deberes_casa }}</td>
+      <td><strong>{{ salvaguarda.educamadrid }}</strong></td>
+    </tr>
+  </table>
+
+  <h2>6. Secuenciación de Sesiones ({{ num_sesiones }} sesiones)</h2>
+  <table>
+    <tr>
+      <th style="width: 11%;">Sesión</th>
+      <th style="width: 21%;">Título y fase</th>
+      <th style="width: 16%;">Agrupamiento y recursos</th>
+      <th>Actividades y minutaje</th>
+    </tr>
+    {% for s in sesiones %}
+    <tr class="{{ 'alt' if loop.index is even else '' }}">
+      <td><strong>Sesión {{ s.numero }}</strong><br />{{ s.duracion }} min<br /><em>(Montaje: {{ s.montaje }}')</em></td>
+      <td><strong>{{ s.titulo }}</strong><br /><em>{{ s.fase }}</em></td>
+      <td><strong>Agrup.:</strong> {{ s.agrupamientos }}<br /><strong>Rec.:</strong> {{ s.recursos }}</td>
+      <td>
+        <ul>
+          {% for act in s.actividades %}
+          <li>{{ act }}</li>
+          {% endfor %}
+        </ul>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <h2>7. Evaluación de la Práctica Docente (MRCDD)</h2>
+  <div class="caja">
+    <p><span class="etiqueta">Instrumento:</span> {{ evaluacion_docente.instrumento }} | <span class="etiqueta">Referencia:</span> {{ evaluacion_docente.mrcdd }}</p>
+    <ul>
+      {% for ind in evaluacion_docente.indicadores %}
+      <li>{{ ind }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</body>
+</html>

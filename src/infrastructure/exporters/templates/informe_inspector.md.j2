@@ -1,0 +1,51 @@
+# Informe de Revisión del Inspector — {{ titulo }}
+
+**Estado normativo:** {{ dictamen.estado_texto }}
+**Centro y marco:** {{ centro }} | {{ curso }} — {{ comunidad }} (Decreto 65/2022)
+**Tamaño de grupo estimado para Excel:** {{ num_alumnos }} alumnos
+
+---
+
+## 1. Verificación Normativa Rápida
+
+| Marco normativo | Verificación |
+| :--- | :--- |
+| **Decreto 65/2022 (Currículo ESO Madrid)** | Objetivos (`{{ objetivos_etapa }}`), CEs (`{{ competencias }}`) sin huérfanas |
+| **Orden 1712/2023 (Evaluación)** | {{ criterios | length }} criterios ponderados al 100 % |
+| **Decreto 23/2023 (Plan IncluYO / DUA)** | {{ medidas_dua | length }} principios DUA y {{ adaptaciones_neae | length }} adaptaciones NEAE |
+| **Decreto 64/2025 (Límites digitales)** | Móviles personales: **{{ salvaguarda.moviles }}** \| Deberes digitales casa: **{{ salvaguarda.deberes_casa }}** |
+| **Guía AEPD 2026 (Privacidad)** | Grabación evaluable: **{{ salvaguarda.grabacion }}** \| Custodia EducaMadrid: **{{ salvaguarda.educamadrid }}** |
+
+## 2. Errores críticos pendientes
+{% if dictamen.errores_criticos %}
+{% for err in dictamen.errores_criticos %}
+- [ ] {{ err }}
+{% endfor %}
+{% else %}
+- Ninguno. Validación determinista y curricular superada.
+{% endif %}
+
+## 3. Avisos de revisión humana para el docente
+{% for aviso in dictamen.advertencias_profesor %}
+- [ ] {{ aviso }}
+{% endfor %}
+- [ ] Confirme la disponibilidad física del instrumental (`{{ instrumental }}`) antes de iniciar la Sesión 1.
+
+{% if ideas_hitl %}
+## 4. Resumen de Ideación y Selección Human-in-the-Loop (HITL)
+**Recomendación inicial de la IA:** `{{ recomendacion_ia }}`
+
+| ID | Título provisional | Puntuación | Repertorio propuesto |
+| :--- | :--- | :---: | :--- |
+{% for idea in ideas_hitl %}
+| `{{ idea.id_idea }}` | {{ idea.titulo }} | {{ idea.puntuacion }} | {{ idea.repertorio }} |
+{% endfor %}
+{% endif %}
+
+## 5. Trazabilidad del Comité Multi-Agente (Supervisión Humana)
+{% for traza in trazas %}
+- **{{ traza.agente }}:** {{ traza.resumen }}
+{% for inc in traza.errores_detectados %}
+  - Incidencia detectada: {{ inc }}
+{% endfor %}
+{% endfor %}

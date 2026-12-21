@@ -47,19 +47,19 @@ def test_flujo_completo_genera_zip_con_todos_los_entregables(tmp_path: Path) -> 
 
     with zipfile.ZipFile(ruta_zip, "r") as zf:
         archivos = set(zf.namelist())
-        assert "01_Legal_PGA/Situacion_de_aprendizaje_completa.pdf" in archivos
-        assert "01_Legal_PGA/sda_maestra.json" in archivos
-        assert "02_Evaluacion/Rubrica_y_Calculadora_Notas.xlsx" in archivos
+        assert "01_Programacion_Docente/Situacion_de_aprendizaje_completa.pdf" in archivos
+        assert "02_Evaluacion_Criterial/Rubrica_y_Calculadora_Notas.xlsx" in archivos
         assert "03_Material_Alumnado/Guia_Alumnado.docx" in archivos
-        assert "04_Informe_Inspector/INFORME_REVISION_PROFESOR.md" in archivos
+        assert "04_Datos_y_Auditoria/sda_maestra.json" in archivos
+        assert "04_Datos_y_Auditoria/INFORME_REVISION_PROFESOR.md" in archivos
 
         # Verifica que el informe del inspector contiene la trazabilidad y avisos
-        informe = zf.read("04_Informe_Inspector/INFORME_REVISION_PROFESOR.md").decode("utf-8")
+        informe = zf.read("04_Datos_y_Auditoria/INFORME_REVISION_PROFESOR.md").decode("utf-8")
         assert "APROBADO" in informe
         assert "EducaMadrid" in informe
 
         # Extrae el Excel y verifica que las formulas reales existen
-        xlsx_extraido = Path(zf.extract("02_Evaluacion/Rubrica_y_Calculadora_Notas.xlsx", tmp_path))
+        xlsx_extraido = Path(zf.extract("02_Evaluacion_Criterial/Rubrica_y_Calculadora_Notas.xlsx", tmp_path))
         wb = load_workbook(xlsx_extraido, data_only=False)
         ws_calc = wb["Calculadora_Notas"]
         assert str(ws_calc["D2"].value).startswith("=SUM(")

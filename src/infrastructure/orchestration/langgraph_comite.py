@@ -230,8 +230,13 @@ def construir_grafo_comite(
             "salvaguarda digital (Decreto 64/2025) y privacidad educativa (Guia AEPD 2026). "
             "Aterriza las 3 medidas DUA, adaptaciones NEAE y enriquecimiento AACC/Conservatorio "
             "a las actividades concretas de la propuesta. "
-            "CERO moviles personales, CERO deberes digitales evaluables en casa, grabaciones "
-            "solo con dispositivo corporativo custodiadas en EducaMadrid."
+            "REGLAS ESTRICTAS:\n"
+            "1. CERO moviles personales y CERO deberes digitales evaluables en casa.\n"
+            "2. Si cualquier sesion o instrumento implica grabar audio/video, exportar pistas "
+            "o entregar un portfolio digital del alumnado, DEBES marcar "
+            "incluye_grabacion_evaluable=true, grabacion_con_dispositivo_corporativo=true "
+            "y custodia_en_educamadrid=true.\n"
+            "3. Redacta en español correcto, revisando ortografia y tildes."
         )
         prompt_usuario = (
             f"Perfil anonimizado del grupo: {ctx.perfil_alumnado_anonimizado}\n"
@@ -271,8 +276,9 @@ def construir_grafo_comite(
             "3. CERO Competencias Especificas huerfanas: cada CE declarada debe tener al menos "
             "un criterio evaluado y viceversa.\n"
             "4. La suma de ponderaciones debe ser exactamente 100.0 con al menos 2 instrumentos.\n"
-            "5. Rubricas 100% observables y objetivas: PROHIBIDO evaluar actitudes subjetivas "
-            "como 'muestra apatia' o 'falta de interes'."
+            "5. Rubricas 100% observables y basadas en desempeños musicales verificables: "
+            "PROHIBIDO evaluar actitudes subjetivas o rasgos de personalidad (nunca uses "
+            "'actitud pasiva', 'muestra apatia', 'falta de interes' ni 'buena actitud')."
         )
         prompt_usuario = (
             f"Curriculo oficial Madrid 3º ESO (JSON):\n"
@@ -354,6 +360,9 @@ def construir_grafo_comite(
             "Nota normativa: objetivos_etapa utiliza letras minusculas oficiales ('a'..'n') "
             "del Decreto 65/2022; 'l' es obligatorio y valido. "
             "Incluye advertencias practicas de revision humana para el docente."
+            "Verifica tambien que si las sesiones graban o exportan audio/video evaluable, "
+            "salvaguarda_digital.custodia_en_educamadrid sea true, y que las rubricas no "
+            "incluyan valoraciones actitudinales subjetivas ('pasiva', 'apatia')."
         )
         prompt_usuario = (
             f"Iteracion de auditoria: {state['iteracion'] + 1}\n"
@@ -455,8 +464,12 @@ def construir_grafo_comite(
             "1. Tono cercano, claro y motivador (tutear al equipo).\n"
             "2. PROHIBIDO incluir jerga legal o docente ('art. 4.3', 'Decreto', 'NEAE', "
             "'TDAH', 'Conservatorio', 'LOMLOE', 'CE.1.1').\n"
-            "3. Incluye una tabla practica de roles de equipo, un guion de trabajo (Cue Sheet) "
-            "y la rubrica traducida a lenguaje comprensible para el alumnado."
+            "3. Incluye una tabla practica de roles de equipo y la rubrica traducida a lenguaje "
+            "comprensible para el alumnado.\n"
+            "4. En guion_trabajo_cue_sheet, los tiempos deben corresponder a la estructura "
+            "interna de la PIEZA SONORA o AUDIOVISUAL que creara el alumnado (por ejemplo: "
+            "'0:00 - 0:20', '0:20 - 0:45', '0:45 - 1:00' con introduccion, desarrollo/climax "
+            "y cierre), NUNCA a los 50 minutos de una sesion de clase."
         )
         prompt_usuario = f"Situacion de Aprendizaje aprobada:\n{sda.model_dump_json(indent=2)}"
         material = ai_port.generar_estructurado(

@@ -1,12 +1,13 @@
 import os
+import time
 from typing import TypeVar
 
 from google import genai
-from google.genai import types
+from google.genai import errors, types
 from pydantic import BaseModel, ValidationError
 
 T = TypeVar("T", bound=BaseModel)
-
+CODIGOS_TRANSITORIOS = {429, 500, 503, 504}
 
 class GeminiAIAdapter:
     """Adaptador real de Gemini que implementa AIAssistantPort con Structured Output."""
@@ -36,31 +37,32 @@ class GeminiAIAdapter:
         contenido_actual = prompt_usuario
         ultimo_error: Exception | None = None
 
-        for _ in range(self._max_reintentos + 1):
-            respuesta = self._client.models.generate_content(
-                model=self._modelo,
-                contents=contenido_actual,
-                config=types.GenerateContentConfig(
-                    system_instruction=prompt_sistema,
-                    response_mime_type="application/json",
-                    response_json_schema=esquema.model_json_schema(),
-                    temperature=temperatura,
-                ),
-            )
-            texto = respuesta.text
-            if not texto:
-                ultimo_error = RuntimeError("Gemini devolvio una respuesta vacia.")
-                continue
-
+        for intento in range(self._max_reintentos + 1):
             try:
-                return esquema.model_validate_json(texto)
-            except ValidationError as exc:
+                respuesta = self._client.models.generate_content(
+                    model=self._modelo,
+                    contents=contenido_actual,
+                    config=types.GenerateContentConfig(
+                        system_instruction=prompt_sistema,
+                        response_mime_type="application/json",
+                        response_json_schema=esquema.model_json_schema(),
+                        temperature=temperatura,
+                    ),
+                )
+                return esquema.model_validate_json(respuesta.text or "{}")
+            except errors.APIError as exc:
+                ultimo_error = exc
+                if exc.code in CODIGOS_TRANSITORIOS and intento < self._max_reintentos:
+                    time.sleep(2 ** (intento + 1))
+                    continue
+                raise
+            except (ValidationError, ValueError, TypeError) as exc:
                 ultimo_error = exc
                 contenido_actual = (
                     f"{prompt_usuario}\n\n"
                     "Tu respuesta JSON anterior incumplio estas reglas de validacion:\n"
                     f"{exc}\n\n"
-                    "Corrige todos los fallos y devuelve un JSON 100% valido."
+                    "Corrige todos los fallos y devuelve un objeto JSON 100% valido."
                 )
 
         raise RuntimeError(

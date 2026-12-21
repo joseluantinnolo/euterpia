@@ -147,6 +147,7 @@ class ContextoCentro(BaseModel):
     curso: str = Field(default="3º ESO")
     comunidad_autonoma: str = Field(default="Comunidad de Madrid")
     sesiones_disponibles: int = Field(..., ge=4, le=15)
+    num_alumnos: int = Field(default=26, ge=5, le=45)
     instrumental_disponible: list[str] = Field(default_factory=list)
     perfil_alumnado_anonimizado: str = Field(
         ...,

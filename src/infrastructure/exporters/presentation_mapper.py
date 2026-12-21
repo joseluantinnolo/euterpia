@@ -60,7 +60,11 @@ def extraer_numero_alumnos(perfil_anonimizado: str, defecto: int = 26) -> int:
 def construir_contexto_editorial(resultado: ResultadoGeneracionSdA) -> dict[str, Any]:
     """Convierte ResultadoGeneracionSdA en un diccionario limpio sin enums crudos."""
     sda = resultado.sda
-    num_alumnos = extraer_numero_alumnos(sda.contexto.perfil_alumnado_anonimizado)
+    num_alumnos = (
+        sda.contexto.num_alumnos
+        if sda.contexto.num_alumnos != 26
+        else extraer_numero_alumnos(sda.contexto.perfil_alumnado_anonimizado, defecto=26)
+    )
 
     criterios = [
         {

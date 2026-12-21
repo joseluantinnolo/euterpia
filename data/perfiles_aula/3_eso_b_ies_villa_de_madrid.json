@@ -1,0 +1,24 @@
+{
+  "id_perfil": "3_eso_b_ies_villa_de_madrid",
+  "nombre_grupo": "3º ESO B",
+  "nombre_centro": "IES Villa de Madrid",
+  "curso": "3º ESO",
+  "num_alumnos": 22,
+  "instrumental_disponible": [
+    "Instrumental Orff",
+    "Pequeña percusión",
+    "Flautas dulces soprano",
+    "Teclado eléctrico del aula",
+    "Ukeleles",
+    "Pizarra digital corporativa",
+    "1 clarinete"
+  ],
+  "diversidad": {
+    "dea_dislexia": 2,
+    "tdah": 1,
+    "conservatorio_aacc": 1,
+    "barrera_motora_o_sensorial": 0,
+    "alta_diversidad_cultural": true
+  },
+  "notas_grupo_anonimas": "El alumnado de Conservatorio cursa 4º EE.PP. de Piano."
+}
